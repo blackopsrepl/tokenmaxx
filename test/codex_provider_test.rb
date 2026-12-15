@@ -51,6 +51,12 @@ class CodexProviderTest < Minitest::Test
     assert_empty TokenMaxx::Providers::Codex.unavailable_windows(windows, "pro")
   end
 
+  def test_pro_lite_plan_does_not_invent_an_unreported_five_hour_window
+    windows = { primary: nil, secondary: { usedPercent: 7, windowDurationMins: 10_080 } }
+
+    assert_empty TokenMaxx::Providers::Codex.unavailable_windows(windows, "prolite")
+  end
+
   def test_credits_are_absent_when_account_has_no_credit_balance
     response = {
       rateLimits: {

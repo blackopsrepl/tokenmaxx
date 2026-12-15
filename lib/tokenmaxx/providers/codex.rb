@@ -88,9 +88,14 @@ module TokenMaxx
       end
 
       def unavailable_windows(windows, plan_type)
-        return [] if plan_type.to_s.empty? || plan_type.to_s == "pro"
+        return [] if plan_type.to_s.empty? || pro_plan?(plan_type)
 
         windows[:primary] ? [] : ["primary"]
+      end
+
+      # Every Pro tier ("pro", "prolite") reports a weekly window only.
+      def pro_plan?(plan_type)
+        plan_type.to_s.start_with?("pro")
       end
 
       def make_credits(response)
