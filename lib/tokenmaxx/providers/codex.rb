@@ -157,9 +157,12 @@ module TokenMaxx
         rescue Errno::ESRCH, IOError
           nil
         ensure
+          # Stop the stderr drain before closing its pipe: a descendant can
+          # keep stderr open past TERM, leaving the drain blocked in IO#read,
+          # and closing the pipe under it raises IOError in that thread.
+          @stderr_thread&.kill&.join
           @stdout.close unless @stdout.closed?
           @stderr.close unless @stderr.closed?
-          @stderr_thread&.kill
         end
 
         def request(method, params = {})

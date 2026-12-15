@@ -79,4 +79,24 @@ class CodexProviderTest < Minitest::Test
 
     assert_equal 2.5, credits[:remaining]
   end
+
+  # The app-server can leave a descendant holding stderr open after TERM, so
+  # the stderr drain is still blocked in IO#read when shutdown closes pipes.
+  class StderrHoldingClient < TokenMaxx::Providers::Codex::RpcClient
+    def self.command
+      ["sh", "-c", "sleep 3 & wait"]
+    end
+  end
+
+  def test_shutdown_stops_the_stderr_drain_without_a_thread_exception
+    client = StderrHoldingClient.new
+    sleep 0.2
+
+    _stdout, stderr = capture_io do
+      client.shutdown
+      sleep 0.2
+    end
+
+    refute_match(/IOError|stream closed/, stderr)
+  end
 end
