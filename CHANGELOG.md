@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.6.4](https://github.com/blackopsrepl/tokenmaxx/compare/v2.6.3...v2.6.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **codex:** stop the stderr drain before closing the app-server pipes ([714774c](https://github.com/blackopsrepl/tokenmaxx/commit/714774c2948d29c29e39c41aca4bbbb1569ffbce))
+* **peak:** price DeepSeek off-peak on Chinese public holidays ([9080fed](https://github.com/blackopsrepl/tokenmaxx/commit/9080fed4f6a67055cee620370be37e9b8015bb33))
+
+
+### Documentation
+
+* **release:** require release objects on both remotes ([432859b](https://github.com/blackopsrepl/tokenmaxx/commit/432859b719e97a78c0f319a35a1cf440b4a4c144))
+
+
 ## [2.6.3](https://github.com/blackopsrepl/tokenmaxx/compare/v2.6.2...v2.6.3) (2026-12-15)
 
 
