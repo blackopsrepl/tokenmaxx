@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.6.3](https://github.com/blackopsrepl/tokenmaxx/compare/v2.6.2...v2.6.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **codex:** stop flagging a missing 5-hour window on Pro Lite plans ([f8ee24c](https://github.com/blackopsrepl/tokenmaxx/commit/f8ee24c5abcea580945a3d5a7a6e65b11bd325c7))
+
+
 ## [2.6.2](https://github.com/blackopsrepl/tokenmaxx/compare/v2.6.1...v2.6.2) (2026-11-18)
 
 
