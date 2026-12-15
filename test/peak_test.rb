@@ -28,6 +28,46 @@ class PeakTest < Minitest::Test
     assert_nil PEAK.model_state("opencode", "kimi-k3", Time.utc(2026, 9, 28, 2, 0))
   end
 
+  def test_opencode_deepseek_is_off_peak_on_chinese_public_holidays
+    # 2027-02-08 is a Monday inside the Spring Festival holiday (Feb 5-13).
+    assert_equal "offpeak", PEAK.model_state("opencode", "deepseek-v4-pro", Time.utc(2027, 2, 8, 2, 0))[:state]
+    assert_equal "offpeak", PEAK.model_state("opencode", "deepseek-v4-pro", Time.utc(2027, 2, 8, 7, 0))[:state]
+    # 2026-10-01 is a Thursday on National Day; 2027-02-15 is the first working Monday after.
+    assert_equal "offpeak", PEAK.model_state("opencode", "deepseek-v4.1-flash", Time.utc(2026, 10, 1, 7, 0))[:state]
+    assert_equal "peak", PEAK.model_state("opencode", "deepseek-v4-pro", Time.utc(2027, 2, 15, 2, 0))[:state]
+  end
+
+  def test_holidays_apply_only_to_the_schedule_that_declares_them
+    assert_equal "peak", PEAK.model_state("ollama", "deepseek-v4-pro", Time.utc(2027, 2, 8, 13, 0))[:state]
+    assert_equal "peak", PEAK.model_state("zai", nil, Time.utc(2027, 2, 8, 7, 0))[:state]
+  end
+
+  def test_holiday_off_peak_window_spans_the_whole_holiday
+    state = PEAK.model_state("opencode", "deepseek-v4-pro", Time.utc(2027, 2, 9, 12, 0))
+
+    assert_equal Time.utc(2027, 2, 4, 10, 0).to_i, state[:windowStartAt]
+    assert_equal Time.utc(2027, 2, 15, 1, 0).to_i, state[:windowEndAt]
+  end
+
+  def test_longest_holiday_run_still_resolves_its_window_at_either_end
+    # 2026 Spring Festival: last peak Fri Feb 13, holiday Feb 15-23, next peak Tue Feb 24.
+    [Time.utc(2026, 2, 14, 0, 0), Time.utc(2026, 2, 23, 23, 0)].each do |now|
+      state = PEAK.model_state("opencode", "deepseek-v4-pro", now)
+
+      assert_equal "offpeak", state[:state], now.iso8601
+      assert_equal Time.utc(2026, 2, 13, 10, 0).to_i, state[:windowStartAt]
+      assert_equal Time.utc(2026, 2, 24, 1, 0).to_i, state[:windowEndAt]
+    end
+  end
+
+  def test_holiday_timeline_has_no_peak_transitions_on_holidays
+    now = Time.utc(2027, 2, 9, 12, 0)
+    timeline = PEAK.schedule_timeline("opencode:deepseek", now)[:transitions]
+    holiday = (Time.utc(2027, 2, 5).to_i...Time.utc(2027, 2, 14).to_i)
+
+    assert(timeline.none? { |at, state| state == 1 && holiday.cover?(at) })
+  end
+
   def test_deepseek_schedule_scope_excludes_undocumented_models
     %w[ollama opencode].each do |provider|
       %w[deepseek-v3 deepseek-r1 deepseek-v5-pro deepseek-v4-pro-unverified].each do |model|

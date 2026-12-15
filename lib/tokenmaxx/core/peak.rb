@@ -27,8 +27,28 @@ module TokenMaxx
       PEAK = "peak"
       # Days of context emitted on each side of "now" so every consumer always
       # has a transition at or before the current instant plus a full recurring
-      # week ahead.
-      TIMELINE_DAYS = 8
+      # week ahead. The longest off-peak run is a Spring Festival holiday joined
+      # to its weekends (11 days in 2026), so two weeks covers every gap.
+      TIMELINE_DAYS = 14
+
+      # Mainland China public holidays as China Standard Time dates, from the
+      # State Council's annual holiday notice (published each November for the
+      # following year). DeepSeek prices these days off-peak in full. Make-up
+      # working days are weekends, which DeepSeek already prices off-peak, so
+      # only the holiday ranges are listed. A year missing from this table
+      # falls back to the plain weekday windows; add each year's ranges when
+      # the notice is published (see docs/RELEASING.md).
+      CHINA_PUBLIC_HOLIDAYS = [
+        # 国办发明电〔2025〕7号 (2026)
+        ["2026-01-01", "2026-01-03"], ["2026-02-15", "2026-02-23"], ["2026-04-04", "2026-04-06"],
+        ["2026-05-01", "2026-05-05"], ["2026-06-19", "2026-06-21"], ["2026-09-25", "2026-09-27"],
+        ["2026-10-01", "2026-10-07"],
+        # 国办发明电〔2026〕10号 (2027)
+        ["2027-01-01", "2027-01-03"], ["2027-02-05", "2027-02-13"], ["2027-04-03", "2027-04-05"],
+        ["2027-05-01", "2027-05-05"], ["2027-06-09", "2027-06-09"], ["2027-09-15", "2027-09-15"],
+        ["2027-10-01", "2027-10-07"]
+      ].flat_map { |first, last| (Date.iso8601(first)..Date.iso8601(last)).map(&:iso8601) }.freeze
+      CHINA_STANDARD_TIME_OFFSET = 8 * 3600
 
       # Each schedule lists peak windows as [weekday_range, start_minute,
       # end_minute] in UTC minutes from midnight; everything outside the windows
@@ -54,7 +74,8 @@ module TokenMaxx
           provider: "opencode",
           model: /\Adeepseek-(?:v4\.1-flash|v4-pro)\z/,
           peak: [[WEEKDAYS, 60, 240], [WEEKDAYS, 360, 600]],
-          detail: "DeepSeek V4.1 Flash and V4 Pro peak Mon-Fri 01:00-04:00 and 06:00-10:00 UTC; all other hours are off-peak."
+          holidays: { dates: CHINA_PUBLIC_HOLIDAYS, utc_offset: CHINA_STANDARD_TIME_OFFSET },
+          detail: "DeepSeek V4.1 Flash and V4 Pro peak Mon-Fri 01:00-04:00 and 06:00-10:00 UTC except Chinese public holidays; all other hours are off-peak."
         }
       ].freeze
 
@@ -139,12 +160,7 @@ module TokenMaxx
       end
 
       def peak_now?(schedule, now)
-        utc = now.utc
-        minutes = (utc.hour * 60) + utc.min
-        wday = utc.wday
-        schedule[:peak].any? do |days, start_minute, end_minute|
-          days.cover?(wday) && minutes >= start_minute && minutes < end_minute
-        end
+        intervals(schedule, now, days: 1).any? { |start, finish| start <= now && now < finish }
       end
 
       # Concrete peak intervals across a window around now, as [start, end] UTC
@@ -156,9 +172,22 @@ module TokenMaxx
           schedule[:peak].filter_map do |dows, start_minute, end_minute|
             next unless dows.cover?(date.wday)
 
-            [time_at(date, start_minute), time_at(date, end_minute)]
+            start_time = time_at(date, start_minute)
+            next if holiday?(schedule, start_time)
+
+            [start_time, time_at(date, end_minute)]
           end
         end.sort_by(&:first)
+      end
+
+      # True when the window opening at `start_time` falls on one of the
+      # schedule's holidays, judged by the calendar date in the zone the
+      # holiday list is published in.
+      def holiday?(schedule, start_time)
+        holidays = schedule[:holidays]
+        return false unless holidays
+
+        holidays[:dates].include?((start_time.utc + holidays[:utc_offset]).strftime("%F"))
       end
 
       def time_at(date, minute_of_day)

@@ -58,7 +58,8 @@ Before tagging, re-verify every peak/off-peak window against the vendor's curren
 1. Open each vendor's current pricing/plan documentation for the entries in `Core::Peak::SCHEDULES` (`lib/tokenmaxx/core/peak.rb`).
 2. Confirm the peak weekday range, UTC start, and UTC end for every entry, and the model scope.
 3. If any window changed, update `Core::Peak::SCHEDULES` and the matching table in `docs/providers.md` in the same release.
-4. Re-check the boundaries in the machine's local zone (including DST and non-hour offsets) before finishing.
+4. Confirm `Core::Peak::CHINA_PUBLIC_HOLIDAYS` covers the current year and, once the State Council has published it (each November), the next one. Copy the holiday ranges (放假), not the make-up working days, and cite the notice number in the comment above each year.
+5. Re-check the boundaries in the machine's local zone (including DST and non-hour offsets) before finishing.
 
 Do not encode limited-time promotions; encode only standing recurring schedules.
 
