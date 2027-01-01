@@ -46,7 +46,8 @@ module TokenMaxx
           "gemini" => scan_gemini(cutoff),
           "opencode" => scan_opencode(cutoff),
           "zai" => scan_zai(cutoff),
-          "ollama" => scan_ollama(cutoff)
+          "ollama" => scan_ollama(cutoff),
+          "xai" => unsupported_provider("xai")
         }
         providers.each do |provider, summary|
           merge_hermes!(summary, hermes, provider)

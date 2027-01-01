@@ -8,7 +8,8 @@ module TokenMaxx
       "gemini" => ->(config) { Providers::Gemini.fetch(config) },
       "opencode" => ->(config) { Providers::Opencode.fetch(config) },
       "zai" => ->(config) { Providers::Zai.fetch(config) },
-      "ollama" => ->(config) { Providers::Ollama.fetch(config) }
+      "ollama" => ->(config) { Providers::Ollama.fetch(config) },
+      "xai" => ->(config) { Providers::Xai.fetch(config) }
     }.freeze
 
     module_function

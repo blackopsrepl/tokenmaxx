@@ -353,6 +353,29 @@ module TokenMaxx
         assemble(metadata.merge(services: metadata[:products].map { |p| { id: p, name: p, aliases: [p] } }), health: source, enrichment: source, now: now)
       end
 
+      # Credential + endpoint per provider account check. xAI differs from the
+      # API-key providers: the bearer token is Hermes' OAuth access token, and
+      # the Grok Build proxy rejects requests without its client headers.
+      def account_request(provider)
+        case provider
+        when "zai"
+          key = Providers::Zai.resolve_api_key
+          raise "authentication/access: account API key not available" if key.to_s.strip.empty?
+
+          [Providers::Zai::QUOTA_URL, { "Authorization" => "Bearer #{key}", "Accept" => "application/json" }]
+        when "ollama"
+          key = Providers::Ollama.resolve_api_key
+          raise "authentication/access: account API key not available" if key.to_s.strip.empty?
+
+          [Providers::Ollama::BALANCE_URL, { "Authorization" => "Bearer #{key}", "Accept" => "application/json" }]
+        when "xai"
+          token = Providers::Xai.resolve_access_token
+          raise "authentication/access: xAI access token not available" if token.to_s.strip.empty?
+
+          [Providers::Xai::BILLING_URL, Providers::Xai.request_headers(token)]
+        end
+      end
+
       def valid_account_payload?(provider, payload)
         return false unless payload.is_a?(Hash)
 
@@ -366,18 +389,20 @@ module TokenMaxx
           included = payload[:included]
           included.is_a?(Hash) && ((included[:balance_usd].is_a?(Numeric) && included[:allowance_usd].is_a?(Numeric)) ||
             %i[session weekly].any? { |key| included[key].is_a?(Hash) && included[key][:remaining_percent].is_a?(Numeric) })
+        when "xai"
+          config = payload[:config]
+          config.is_a?(Hash) && (config[:creditUsagePercent].is_a?(Numeric) ||
+            (config.dig(:used, :val).is_a?(Numeric) && config.dig(:monthlyLimit, :val).is_a?(Numeric) &&
+              config.dig(:monthlyLimit, :val).to_f.positive?))
         else false
         end
       end
 
       def fetch_account_status(provider, metadata, previous:, now:)
-        implementation = { "zai" => Providers::Zai, "ollama" => Providers::Ollama }.fetch(provider)
-        url = provider == "zai" ? implementation::QUOTA_URL : implementation::BALANCE_URL
         observation = { state: "unknown", description: "Account check unavailable", checkedAt: now.iso8601, error: nil }
         begin
-          key = implementation.resolve_api_key
-          raise "authentication/access: account API key not available" if key.to_s.strip.empty?
-          response = Core::Http.request("GET", url, headers: { "Authorization" => "Bearer #{key}", "Accept" => "application/json" })
+          url, headers = account_request(provider)
+          response = Core::Http.request("GET", url, headers: headers)
           unless response.status.between?(200, 299)
             category = case response.status
                        when 401, 403 then "authentication/access"

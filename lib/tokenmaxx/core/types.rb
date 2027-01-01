@@ -10,6 +10,7 @@ module TokenMaxx
         opencode
         zai
         ollama
+        xai
       ].freeze
 
       PROVIDER_METADATA = {
@@ -19,6 +20,7 @@ module TokenMaxx
         "opencode" => { label: "OpenCode Go", shortLabel: "OC", sessionLabel: "5-hour", weeklyLabel: "Weekly", tertiaryLabel: "Monthly", defaultEnabled: false, supportsAverage: false, supportsTertiary: true, accent: "#C792EA", icon: "", dashboardUrl: "https://opencode.ai/" },
         "zai" => { label: "Z.ai", shortLabel: "Z", sessionLabel: "5-hour", weeklyLabel: "Weekly", tertiaryLabel: "Tools", defaultEnabled: false, supportsAverage: false, supportsTertiary: true, accent: "#4ECDC4", icon: "󰉁", dashboardUrl: "https://z.ai/manage-apikey/coding-plan/personal/my-plan" },
         "ollama" => { label: "Ollama Cloud", shortLabel: "OL", sessionLabel: "Monthly", weeklyLabel: "Weekly", defaultEnabled: false, supportsAverage: false, supportsTertiary: false, accent: "#8AB4F8", icon: "", dashboardUrl: "https://ollama.com/settings" },
+        "xai" => { label: "Grok", shortLabel: "GK", sessionLabel: "Weekly", weeklyLabel: "Weekly", defaultEnabled: false, supportsAverage: false, supportsTertiary: false, accent: "#8A8A8A", icon: "", dashboardUrl: "https://grok.com/" },
       }.freeze
 
       STATUS_METADATA = {
@@ -77,7 +79,13 @@ module TokenMaxx
   url: nil,
   sourceUrl: "https://ollama.com/",
   components: []
-}
+},
+        "xai" => {
+          source: "xai-quota",
+          url: nil,
+          sourceUrl: "https://grok.com/",
+          components: []
+        },
       }.freeze
 
       module_function

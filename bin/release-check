@@ -117,7 +117,7 @@ if [[ "$WITH_LIVE" -eq 1 ]]; then
 
   run_step "live config validate" bin/tokenmaxx config validate --config "$LIVE_CONFIG"
 
-  for provider in codex claude gemini opencode zai ollama; do
+  for provider in codex claude gemini opencode zai ollama xai; do
     echo
     echo "==> live provider $provider"
     bin/tokenmaxx usage --provider "$provider" --format json --pretty --config "$LIVE_CONFIG" | validate_provider_json "$provider"

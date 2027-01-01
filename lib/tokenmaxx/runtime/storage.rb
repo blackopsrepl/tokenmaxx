@@ -12,7 +12,11 @@ module TokenMaxx
         "gemini" => [".gemini"],
         "opencode" => [".opencode", File.join(".local", "share", "opencode")],
         "zai" => [File.join(".config", "zai")],
-        "ollama" => [".ollama"]
+        "ollama" => [".ollama"],
+        # The Grok subscription has no local data directory on this machine;
+        # its only local artifact is Hermes' credential file, which is not a
+        # usage store and is never size-scanned.
+        "xai" => []
       }.freeze
 
       module_function

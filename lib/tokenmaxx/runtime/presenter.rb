@@ -6,7 +6,7 @@ require "time"
 module TokenMaxx
   module Runtime
     module Presenter
-      TARGET_PROVIDERS = %w[codex claude gemini opencode zai ollama].freeze
+      TARGET_PROVIDERS = %w[codex claude gemini opencode zai ollama xai].freeze
 
       # Human labels for the local usage stores a provider summary covers.
       LOCAL_USAGE_SOURCE_LABELS = {

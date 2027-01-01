@@ -73,6 +73,7 @@ INSTALL_FILES := \
 	lib/tokenmaxx/providers/ollama.rb \
 	lib/tokenmaxx/providers/opencode.rb \
 	lib/tokenmaxx/providers/zai.rb \
+	lib/tokenmaxx/providers/xai.rb \
 	lib/tokenmaxx/runtime/daemon.rb \
 	lib/tokenmaxx/runtime/hermes_usage.rb \
 	lib/tokenmaxx/runtime/history.rb \

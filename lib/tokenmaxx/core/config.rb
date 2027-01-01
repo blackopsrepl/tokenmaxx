@@ -24,7 +24,7 @@ module TokenMaxx
             resetStyle: "countdown",
             displayMode: "both",
             metricPreferences: {},
-            overviewProviders: %w[codex claude gemini opencode zai ollama],
+            overviewProviders: %w[codex claude gemini opencode zai ollama xai],
             selectedProvider: "codex"
           },
           runtime: {
@@ -520,7 +520,7 @@ module TokenMaxx
       end
 
       def default_overview_providers
-        %w[codex claude gemini opencode zai ollama]
+        %w[codex claude gemini opencode zai ollama xai]
       end
 
       def default_quickshell_shell
