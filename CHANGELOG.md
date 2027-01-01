@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.7.0](https://github.com/blackopsrepl/tokenmaxx/compare/v2.6.4...v2.7.0) (2027-01-01)
+
+
+### Features
+
+* **xai:** meter the Grok subscription credit pool ([48cf558](https://github.com/blackopsrepl/tokenmaxx/commit/48cf558478550fd96622617eea4351f8933907d1))
+
+
+### Documentation
+
+* **xai:** document the Grok provider and its contract ([96a1464](https://github.com/blackopsrepl/tokenmaxx/commit/96a146444e2fa948aec7ba686c072b70884afa03))
+
+
 ## [2.6.4](https://github.com/blackopsrepl/tokenmaxx/compare/v2.6.3...v2.6.4) (2026-12-15)
 
 
