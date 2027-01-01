@@ -20,7 +20,7 @@ The current product is a Ruby CLI/backend, a resident snapshot daemon, a compact
 - Background fetch path: `tokenmaxx daemon` fetches providers and writes snapshots.
 - State files: `snapshot.json` and `ui.json` under `runtime.stateDir`, defaulting to `~/.local/state/tokenmaxx`.
 - Config file: `~/.config/tokenmaxx/config.json`, current config version `5`.
-- Supported providers: `codex`, `claude`, `gemini`, `opencode`, `zai`, and `ollama`.
+- Supported providers: `codex`, `claude`, `gemini`, `opencode`, `zai`, `ollama`, and `xai`.
 
 Provider fetches do not run inside Waybar. Waybar is only a render/action surface.
 
@@ -35,6 +35,8 @@ OpenCode Go quota is represented as its three subscription allowance windows as 
 Z.ai quota is the GLM Coding Plan subscription allowance, not pay-as-you-go API credit. It is read from `https://api.z.ai/api/monitor/usage/quota/limit` as used-percentage windows: a five-hour window and a weekly window map to the primary and secondary lanes, and a monthly tools window maps to the tertiary lane when the account returns one. The API key comes from `ZAI_API_KEY`/`GLM_API_KEY`, or from the `zai-coding-plan` entry in `~/.local/share/opencode/auth.json` when you use Z.ai through OpenCode. Z.ai local usage is read from Z.ai-routed assistant messages in the OpenCode usage database (`providerID` `zai-coding-plan`/`zai`); those messages are separate from the OpenCode Go totals, which count only `providerID` `opencode-go`.
 
 Ollama Cloud quota is the account allowance reported by `https://ollama.com/api/balance`. Accounts migrated to monthly credits report the included allowance as `balance_usd` against `allowance_usd` with a monthly reset `period`, shown in the primary lane with its reset time; accounts on the legacy plan report `session` (five-hour) `remaining_percent` in the primary lane and `weekly` in the secondary lane. The API key comes from `OLLAMA_API_KEY`, or from the `ollama-cloud` entry in `~/.local/share/opencode/auth.json` when Ollama Cloud is configured through OpenCode. The usage time series at `https://ollama.com/api/usage` carries no allowance data and is never read for quota. Ollama local usage is read from the OpenCode usage database, counting only assistant messages with `providerID` `ollama-cloud`.
+
+XAI quota is the Grok subscription credit pool reported by `https://cli-chat-proxy.grok.com/v1/billing?format=credits`: a unified-billing account shows one weekly pool percentage in the primary lane (`W`), a legacy monthly account shows used credits against the monthly limit (`mo`), and a payload without a usable reading is an error rather than a 0% lane. Authentication is read-only adoption of the `xai-oauth` login Hermes Agent owns in `~/.hermes/auth.json` (override with `TOKENMAXX_HERMES_AUTH` or `HERMES_HOME`); TokenMaxx never refreshes or writes that file, the resident Hermes gateway does, and an expired token reports a stale-login error until Hermes renews it. XAI has no local usage source yet and no peak schedule (none is vendor-documented).
 
 ## Desktop Autostart
 
@@ -96,7 +98,7 @@ Core commands:
 ```bash
 tokenmaxx daemon
 tokenmaxx refresh
-tokenmaxx usage --provider codex,claude,gemini,opencode,zai,ollama --format json --pretty
+tokenmaxx usage --provider codex,claude,gemini,opencode,zai,ollama,xai --format json --pretty
 tokenmaxx config validate
 tokenmaxx waybar render
 tokenmaxx omarchy install
@@ -187,6 +189,7 @@ The release surface is exactly:
 - `opencode`
 - `zai`
 - `ollama`
+- `xai`
 
 Codex and Claude expose named quota windows. TokenMaxx identifies Codex's five-hour and weekly windows from the durations returned by the Codex app-server rather than relying on response field order. A missing weekly window stays absent. On non-Pro ChatGPT plans, a missing five-hour value remains visibly unavailable in Waybar and QuickShell instead of being assigned a fabricated percentage; Pro displays only the returned account windows. Claude also exposes its Sonnet-specific tertiary window when present. Gemini exposes raw model-meter buckets such as `gemini-2.5-flash`, `gemini-2.5-pro`, and preview model buckets as returned by the Code Assist quota API. Local usage summaries cover Codex, Claude, Gemini, OpenCode Go, Z.ai, and Ollama Cloud; every summary preserves per-model token totals when the source records a model (Codex from `turn_context`, Claude from `message.model`, Gemini from CLI chat logs, OpenCode Go, Z.ai, and Ollama Cloud from the OpenCode usage database).
 
@@ -195,6 +198,8 @@ OpenCode Go exposes its five-hour rolling, weekly, and monthly allowance windows
 Z.ai exposes the GLM Coding Plan subscription allowance as used-percentage windows returned by `https://api.z.ai/api/monitor/usage/quota/limit`. The five-hour window maps to the primary lane and the weekly window to the secondary lane; a monthly tools window maps to the tertiary lane when the account returns one, and a missing window stays absent. This is the coding-plan subscription quota, not pay-as-you-go API credit. The API key is read from `ZAI_API_KEY`/`GLM_API_KEY`, or from the `zai-coding-plan` entry in `~/.local/share/opencode/auth.json` when Z.ai is configured through OpenCode. Local usage is read from Z.ai-routed assistant messages in the OpenCode usage database; the coding plan reports no per-token cost, so cost stays zero.
 
 Ollama Cloud exposes the account allowance from `https://ollama.com/api/balance`. A migrated account reports `included.balance_usd` and `included.allowance_usd` with a monthly reset `period`; the lane shows the used percentage of the included allowance, the reset timestamp, and no window cap is fabricated (the fixed 30-day default applies when the period is missing). An unmigrated account reports `included.session` (five-hour) and `included.weekly` as 0..100 `remaining_percent` values with `resets_at`, mapped to the primary and secondary lanes. Missing shapes stay absent. The API key is read from `OLLAMA_API_KEY`, or from the `ollama-cloud` entry in `~/.local/share/opencode/auth.json`. The balance endpoint does not return the plan tier, so the provider identity reports the fixed `Ollama Cloud` login method. Usage history lives separately in `https://ollama.com/api/usage?range=24h|7d|30d`, an accounting time series with no allowance data, so the quota meter never reads it.
+
+XAI (Grok) exposes the Grok subscription credit pool from `https://cli-chat-proxy.grok.com/v1/billing?format=credits`. The endpoint is undocumented and requires the Grok Build proxy client headers; requests without them answer HTTP 426. Unified-billing accounts report one weekly credit pool as `config.creditUsagePercent`, mapped to the primary lane with the `Weekly`/`W` labels and the reset timestamp from `config.currentPeriod.end`; legacy monthly accounts report `config.used.val` against `config.monthlyLimit.val`, mapped to the primary lane as `Monthly`/`mo`. A payload without a usable reading is an error, never a 0% lane. The plan label is read from `/v1/settings` (`subscription_tier_display`) and its failure never hides quota. Product rows, on-demand caps, prepaid balances, and reset grants are different quantities and are not metered. Authentication is read-only adoption of the `xai-oauth` login the resident Hermes Agent owns (`~/.hermes/auth.json`, override with `TOKENMAXX_HERMES_AUTH` or `HERMES_HOME`): TokenMaxx uses the stored access token with the latest JWT `exp` and never refreshes or writes the file, because refresh-token rotation between two writers can invalidate the login; an expired token is a distinct stale-login error until Hermes renews it. XAI ships with no local usage source (Hermes books no xAI meter yet) and no peak schedule (none is vendor-documented).
 
 Retained history keeps each provider's shape: window providers store their primary/secondary/tertiary samples, Gemini stores per-model quota in `modelQuota` and model usage in `modelUsage`, and days with neither a quota sample nor local usage are omitted so the History view falls back to its empty state. The Overview renders every enabled, visible provider marked `showInOverview`; there is no fixed provider cap.
 

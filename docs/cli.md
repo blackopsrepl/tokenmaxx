@@ -54,7 +54,7 @@ tokenmaxx display mode both|percent|pace
 tokenmaxx config init
 tokenmaxx config validate
 tokenmaxx config dump
-tokenmaxx open dashboard codex|claude|gemini|opencode|zai|ollama
+tokenmaxx open dashboard codex|claude|gemini|opencode|zai|ollama|xai
 tokenmaxx runtime status
 tokenmaxx runtime cadence manual
 tokenmaxx runtime cadence interval 60

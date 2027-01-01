@@ -8,6 +8,7 @@ The Linux release supports exactly:
 - `opencode`
 - `zai`
 - `ollama`
+- `xai`
 
 ## Credential Renewal
 
@@ -19,7 +20,7 @@ Claude and Gemini quota use the OAuth login their CLI stores on disk. TokenMaxx 
 - The renewed pair is written atomically (temp file, `fsync`, rename, `0600`) before the new access token is used. All other fields in the file are preserved.
 - When only a new sign-in can recover, the provider error says so and names the command to run.
 
-Codex has no TokenMaxx renewal path: `codex app-server` owns its own login. OpenCode Go, Z.ai, and Ollama Cloud use static API keys.
+Codex has no TokenMaxx renewal path: `codex app-server` owns its own login. OpenCode Go, Z.ai, and Ollama Cloud use static API keys. XAI uses read-only adoption of the `xai-oauth` OAuth login Hermes Agent owns in `~/.hermes/auth.json` (override with `TOKENMAXX_HERMES_AUTH` or `HERMES_HOME`): TokenMaxx reads the stored access token (preferring the latest JWT `exp` across the provider record and credential pool) and never refreshes or writes the file — the resident Hermes gateway owns renewal, and two refreshers rotating one refresh token can invalidate the login. An expired token is a distinct stale-login error until Hermes renews it.
 
 ## Codex
 
@@ -105,6 +106,18 @@ Ollama Cloud exposes the account allowance from the authenticated balance endpoi
 
 Ollama Cloud local usage is read from assistant messages in the OpenCode usage database whose `providerID` is `ollama-cloud`, so usage routed through other providers in the same harness is not attributed to the account. Each message contributes its input, cached read/write, output, reasoning, and total tokens plus monetary cost to the message's activity date and model id. Reading requires the `sqlite3` binary; when it is unavailable the provider is reported as unsupported rather than fabricated.
 
+## XAI (Grok)
+
+- Source label: `xai-oauth`.
+- Provider label: Grok.
+- Credentials: read-only adoption of Hermes Agent's `xai-oauth` login — the bearer access token is read from the Hermes auth file (`TOKENMAXX_HERMES_AUTH`, else `HERMES_HOME/auth.json`, else `~/.hermes/auth.json`), preferring the provider-record or credential-pool token with the latest JWT `exp`.
+- Billing endpoint: `https://cli-chat-proxy.grok.com/v1/billing?format=credits` (plan label: `https://cli-chat-proxy.grok.com/v1/settings`).
+- Dashboard: `https://grok.com/`
+
+The billing endpoint is undocumented and reverse-engineered from the Grok Build CLI client, and it requires the proxy's client header set (`X-XAI-Token-Auth`, `x-authenticateresponse`, `x-grok-client-mode`, `x-grok-client-version`, `x-grok-client-identifier`); a request without them is rejected with HTTP 426 before authentication is evaluated. Unified-billing accounts (current SuperGrok plans) report one weekly credit pool as `config.creditUsagePercent` with the period boundaries in `config.currentPeriod`; TokenMaxx maps it to the primary lane with the `Weekly`/`W` labels, the reset timestamp from `currentPeriod.end`, and the window length from the period (falling back to a fixed 7-day default). Legacy monthly accounts report `config.used.val` against `config.monthlyLimit.val`; TokenMaxx maps the used percentage to the primary lane as `Monthly`/`mo`. A payload without a usable reading is an error, never a 0% lane. The plan label comes from `settings.subscription_tier_display` (for example `SuperGrok Lite`); a settings failure never hides quota. Product rows (`config.productUsage`), on-demand caps, prepaid balances, and reset grants are different quantities and are deliberately not metered.
+
+TokenMaxx never refreshes and never writes the Hermes auth file: the resident Hermes gateway owns renewal, and two refreshers rotating one refresh token can invalidate the login. An expired token is a distinct stale-login error until Hermes renews it. XAI has no local usage source yet (Hermes books no xAI meter in `session_model_usage`) and no peak schedule (none is vendor-documented), so the meter reports remote quota only.
+
 ## Hermes local usage
 
 Hermes Agent keeps its own accounting in `~/.hermes/state.db`: every API call it makes is booked in `session_model_usage`, keyed by session, model, `billing_provider`, route, mode, and task. Auxiliary work (title generation, approvals, background review) is recorded there under its own task id and is never folded into the per-session counters, so reading the table cannot double-count against anything else. TokenMaxx reads that table as an additional local usage source for the providers it can drive, so a provider used through Hermes is counted cumulatively with the same provider used through its own CLI.
@@ -120,7 +133,7 @@ Rows are attributed only when the Hermes provider id names the same product Toke
 | `anthropic` | `claude` |
 | `gemini` | `gemini` |
 
-Every other id stays unattributed and is preserved in `localUsage.hermes.unattributedProviders` with its records and tokens. That includes `opencode` and `opencode-zen` (the Zen and free gateways rather than the Go subscription), `openai-api` (platform billing rather than the ChatGPT/Codex plan), `ollama` (a local server without an account allowance), and `vertex`, `deepseek`, `xai`, `bedrock`, `lmstudio`, and the rest. `anthropic` maps to `claude` because that is the id Hermes routes the Claude subscription through; if you also drive an Anthropic API key through Hermes, exclude it with `localUsage.hermesSkipProviders`.
+Every other id stays unattributed and is preserved in `localUsage.hermes.unattributedProviders` with its records and tokens. That includes `opencode` and `opencode-zen` (the Zen and free gateways rather than the Go subscription), `openai-api` (platform billing rather than the ChatGPT/Codex plan), `ollama` (a local server without an account allowance), and `vertex`, `deepseek`, `xai` (the pay-as-you-go API key product, not the Grok subscription), `bedrock`, `lmstudio`, and the rest. `anthropic` maps to `claude` because that is the id Hermes routes the Claude subscription through; if you also drive an Anthropic API key through Hermes, exclude it with `localUsage.hermesSkipProviders`. The XAI (`xai`) meter ships without a Hermes mapping today: Hermes books no Grok-subscription billing rows yet, so Grok usage driven through Hermes stays in `unattributedProviders` until a real billed provider id exists to map.
 
 Accounting rules:
 

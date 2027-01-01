@@ -61,6 +61,14 @@ The file is written with `0600` permissions.
       "showInOverview": true,
       "allowAutoSelect": true,
       "source": "auto"
+    },
+    {
+      "id": "xai",
+      "enabled": false,
+      "visible": true,
+      "showInOverview": true,
+      "allowAutoSelect": true,
+      "source": "auto"
     }
   ],
   "display": {
@@ -135,7 +143,7 @@ The file is written with `0600` permissions.
 
 `make configure-user` preserves provider and display settings and updates only `runtime.quickShellShell`.
 
-Supported provider IDs remain exactly `codex`, `claude`, `gemini`, `opencode`, `zai`, and `ollama`.
+Supported provider IDs remain exactly `codex`, `claude`, `gemini`, `opencode`, `zai`, `ollama`, and `xai`.
 Default provider entries are present but disabled; activate only the providers this machine should fetch.
 
 Validate with:
